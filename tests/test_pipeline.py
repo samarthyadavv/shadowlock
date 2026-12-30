@@ -18,11 +18,14 @@ def test_replays_the_add_column_outage_and_its_fix(server, make_project):
     assert "lock_timeout" in report.safer_sql
 
 
-def test_validate_in_the_same_transaction_is_still_unsafe(server, make_project):
-    project = make_project(invoices=1_000_000, max_freeze_ms=60)
+def test_one_transaction_holds_the_first_lock_to_the_end(server, make_project):
+    """Why NOT VALID then VALIDATE must commit separately. The sleep stands in for a long VALIDATE, so
+    the result doesn't depend on how fast this machine is."""
+    project = make_project(max_freeze_ms=250)
     steps = (
-        "SET lock_timeout = '50ms'; "
+        "SET lock_timeout = '100ms'; "
         "ALTER TABLE invoices ADD CONSTRAINT c CHECK (total_cents >= 0) NOT VALID; "
+        "SELECT pg_sleep(1); "
         "ALTER TABLE invoices VALIDATE CONSTRAINT c;"
     )
     assert "table_freeze" in codes(pipeline.run(server, project, steps))
