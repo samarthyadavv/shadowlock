@@ -3,6 +3,8 @@
 Coding agents write database migrations that look right, pass CI, and then freeze production, because
 the test database has 40 rows and no traffic.
 
+**[Play back a real rehearsal in your browser](https://samarthyadavv.github.io/shadowlock/)**
+
 Shadowlock gives the agent a rehearsal. It runs the migration on a throwaway Postgres filled to
 production size with fake rows, sends app traffic at it, and measures how long the app would freeze.
 The agent gets a verdict, the reason, and a safer version that has been rehearsed too.
@@ -189,7 +191,8 @@ server. Nobody has checked this against a real production migration yet.
 SHADOWLOCK_SERVER=postgresql://postgres:shadow@127.0.0.1:5544/postgres pytest
 ```
 
-To record and draw the chart again, run `python docs/draw_freeze.py`.
+To record and draw the chart again, run `python docs/draw_freeze.py`. To record the demo page again, run
+`python demo/record.py`.
 
 ## License
 

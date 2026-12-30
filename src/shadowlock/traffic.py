@@ -18,8 +18,13 @@ import psycopg
 from shadowlock.db import quote_table
 from shadowlock.models import ShadowTable
 
-WORKERS = ("read", "read", "write", "write")
-PERIOD_S = 0.02  # each worker sends 50 queries a second
+
+@dataclass(frozen=True)
+class Load:
+    """How hard to push each table. Every connection sends one query at a time, like a real pool."""
+
+    connections: int = 4  # half read, half write
+    period_s: float = 0.02  # each connection sends 50 queries a second
 
 
 @dataclass
@@ -39,13 +44,14 @@ class Sample:
 class Traffic:
     connect: Callable[[], psycopg.Connection]
     tables: list[ShadowTable]
+    load: Load = Load()
     samples: list[Sample] = field(default_factory=list)
     _stop: threading.Event = field(default_factory=threading.Event)
     _threads: list[threading.Thread] = field(default_factory=list)
 
     def start(self) -> None:
         for table in self.tables:
-            for kind in WORKERS:
+            for kind in ("read", "write") * (self.load.connections // 2):
                 thread = threading.Thread(target=self._work, args=(table, kind), daemon=True)
                 thread.start()
                 self._threads.append(thread)
@@ -72,7 +78,7 @@ class Traffic:
 
     def _work(self, table: ShadowTable, kind: str) -> None:
         with self.connect() as conn:
-            due = time.perf_counter() + random.random() * PERIOD_S
+            due = time.perf_counter() + random.random() * self.load.period_s
             while not self._stop.is_set():
                 time.sleep(max(0.0, due - time.perf_counter()))
                 error = None
@@ -84,5 +90,5 @@ class Traffic:
                 self.samples.append(Sample(table.name, kind, due, done, error))
                 if conn.closed:
                     return
-                missed = max(0, int((done - due) / PERIOD_S))
-                due += (missed + 1) * PERIOD_S
+                missed = max(0, int((done - due) / self.load.period_s))
+                due += (missed + 1) * self.load.period_s

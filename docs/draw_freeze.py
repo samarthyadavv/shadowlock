@@ -67,7 +67,7 @@ def record() -> list[dict]:
                 "caption": caption,
                 "outcome": run.outcome,
                 "freeze_ms": run.freeze.ms,
-                "answered_at": [t for t in run.answered_at if FROM_S <= t <= TO_S],
+                "answered_at": sorted(round(done, 3) for _, _, done in run.queries if FROM_S <= done <= TO_S),
             }
         )
     (DOCS / "freeze.json").write_text(json.dumps(recording) + "\n")

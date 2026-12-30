@@ -133,7 +133,9 @@ class Run:
     locks: dict[str, str]
     statements: list[StatementRun]
     error: str | None = None
-    answered_at: list[float] = field(default_factory=list)  # app queries, in seconds from the start
+    queries: list[tuple[str, float, float]] = field(
+        default_factory=list
+    )  # kind, due, answered (s from start)
 
 
 @dataclass(frozen=True)

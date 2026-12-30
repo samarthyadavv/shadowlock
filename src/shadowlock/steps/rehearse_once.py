@@ -17,8 +17,9 @@ from psycopg import sql
 from shadowlock import db
 from shadowlock.lock_watch import LockWatch
 from shadowlock.models import Freeze, Migration, Policy, Run, Shadow, ShadowlockError, StatementRun
-from shadowlock.traffic import Sample, Traffic
+from shadowlock.traffic import Load, Sample, Traffic
 
+DEFAULT_LOAD = Load()
 WARMUP_S = 1.0
 COOLDOWN_S = 0.3
 BUSY_HEAD_START_S = 0.3
@@ -76,6 +77,7 @@ def run(
     policy: Policy,
     busy: bool,
     cooldown_s: float = COOLDOWN_S,
+    load: Load = DEFAULT_LOAD,
 ) -> Run:
     copy = f"{db.PREFIX}run_{uuid.uuid4().hex[:12]}"
     password = secrets.token_hex(16)
@@ -97,7 +99,7 @@ def run(
 
         with as_app() as migrator, as_app() as blocker, db.connect(server_dsn, dbname=copy) as watcher:
             pid = migrator.info.backend_pid
-            traffic = Traffic(as_app, [shadow.tables[t] for t in tables])
+            traffic = Traffic(as_app, [shadow.tables[t] for t in tables], load)
             watch = LockWatch(watcher, pid)
             holder = threading.Thread(
                 target=hold_tables, args=(blocker, tables, policy.busy_seconds + BUSY_HEAD_START_S)
@@ -145,5 +147,5 @@ def run(
         locks=locks,
         statements=statements,
         error=error,
-        answered_at=sorted(round(s.done - start, 3) for s in samples if not s.error),
+        queries=[(s.kind, s.due - start, s.done - start) for s in samples if not s.error],
     )
