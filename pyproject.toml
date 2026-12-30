@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "Rehearse a Postgres migration at production size, under traffic, before an AI agent ships it"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "mcp>=2.3,<3",
     "postgast>=0.5,<0.6",

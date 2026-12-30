@@ -190,3 +190,7 @@ SHADOWLOCK_SERVER=postgresql://postgres:shadow@127.0.0.1:5544/postgres pytest
 ```
 
 To record and draw the chart again, run `python docs/draw_freeze.py`.
+
+## License
+
+[MIT](LICENSE)
