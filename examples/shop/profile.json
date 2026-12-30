@@ -1,0 +1,27 @@
+{
+  "tables": {
+    "public.organizations": {
+      "rows": 20000,
+      "columns": {
+        "name": {"n_distinct": -1, "avg_width": 24},
+        "plan": {"n_distinct": 4, "avg_width": 6}
+      }
+    },
+    "public.users": {
+      "rows": 400000,
+      "columns": {
+        "email": {"n_distinct": -1, "avg_width": 28, "correlation": 0.01},
+        "phone": {"null_frac": 0.35, "n_distinct": -0.65, "avg_width": 14}
+      }
+    },
+    "public.invoices": {
+      "rows": 12000000,
+      "columns": {
+        "organization_id": {"n_distinct": 20000, "avg_width": 8, "correlation": 0.02},
+        "status": {"n_distinct": 5, "avg_width": 8},
+        "tax_rate": {"n_distinct": 12, "avg_width": 5}
+      }
+    }
+  },
+  "overrides": {}
+}

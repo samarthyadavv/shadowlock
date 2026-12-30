@@ -1,0 +1,43 @@
+# Copy to .github/workflows/migrations.yml in the app repository.
+#
+# The agent can edit any file in its pull request, including the limits. So the limits, schema and
+# statistics come from the base branch, and only the new migrations come from the pull request.
+name: migrations
+on:
+  pull_request:
+    paths: ["migrations/**.sql"]
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    services:
+      shadow:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: shadow
+        ports: ["5544:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install git+https://github.com/samarthyadavv/shadowlock
+      - name: Rehearse each new migration
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          status=0
+          while IFS= read -r file; do
+            echo "::group::$file"
+            shadowlock --dir base/shadowlock rehearse "$file" || status=1
+            echo "::endgroup::"
+          done < <(git diff --name-only --diff-filter=A "$BASE"...HEAD -- 'migrations/*.sql')
+          exit $status
