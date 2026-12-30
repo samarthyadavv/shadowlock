@@ -15,14 +15,17 @@ The agent gets a verdict, the reason, and a safer version that has been rehearse
 What the agent sees, for a different migration:
 
 ```
-UNSAFE  Do not ship this. App writes on public.invoices would wait 3.1 s (estimated at production
-size, judged with a 25% margin). The limit is 1.0 s.
+UNSAFE  Do not ship this. App writes on public.invoices would wait
+3.1 s (estimated at production size, judged with a 25% margin).
+The limit is 1.0 s.
 
-  public.invoices: 12,000,000 rows in production, 1,000,000 rehearsed, ShareLock
+  public.invoices: 12,000,000 rows in production,
+  1,000,000 rehearsed, ShareLock
 
 This version was rehearsed too. Longest wait: under 20 ms.
 
-CREATE INDEX CONCURRENTLY invoices_organization_id_idx ON invoices USING btree (organization_id);
+CREATE INDEX CONCURRENTLY invoices_organization_id_idx
+    ON invoices USING btree (organization_id);
 ```
 
 ## How it works

@@ -1,6 +1,7 @@
 import shutil
 
 import pytest
+from psycopg.conninfo import make_conninfo
 
 from shadowlock import db
 from shadowlock.models import Project
@@ -23,8 +24,7 @@ def test_export_never_contains_customer_values(server, tmp_path):
                 ).fetchone()
             assert "Secretville" in leak[0]  # Postgres statistics really do hold the value
 
-            dsn = db.connect(server, dbname=name).info.dsn
-            export_profile.run(dsn, tmp_path)
+            export_profile.run(make_conninfo(server, dbname=name), tmp_path)
         finally:
             db.drop_database(admin, name)
 
